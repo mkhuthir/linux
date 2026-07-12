@@ -30,6 +30,8 @@ SUBSYSTEM=="drm", KERNEL=="card[0-9]*", TAG+="snap_snap-store_snap-store"
 # opengl
 SUBSYSTEM=="host1x-fence", TAG+="snap_snap-store_snap-store"
 # opengl
+SUBSYSTEM=="kfd", KERNEL=="kfd", TAG+="snap_snap-store_snap-store"
+# opengl
 SUBSYSTEM=="nvidia-gpu-v2" KERNEL=="ctrl", TAG+="snap_snap-store_snap-store"
 # opengl
 SUBSYSTEM=="nvidia-gpu-v2" KERNEL=="prof", TAG+="snap_snap-store_snap-store"
@@ -67,6 +69,8 @@ SUBSYSTEM=="drm", KERNEL=="card[0-9]*", TAG+="snap_snap-store_ubuntu-software"
 # opengl
 SUBSYSTEM=="host1x-fence", TAG+="snap_snap-store_ubuntu-software"
 # opengl
+SUBSYSTEM=="kfd", KERNEL=="kfd", TAG+="snap_snap-store_ubuntu-software"
+# opengl
 SUBSYSTEM=="nvidia-gpu-v2" KERNEL=="ctrl", TAG+="snap_snap-store_ubuntu-software"
 # opengl
 SUBSYSTEM=="nvidia-gpu-v2" KERNEL=="prof", TAG+="snap_snap-store_ubuntu-software"
@@ -103,6 +107,8 @@ SUBSYSTEM=="dma_heap", KERNEL=="system", TAG+="snap_snap-store_ubuntu-software-l
 SUBSYSTEM=="drm", KERNEL=="card[0-9]*", TAG+="snap_snap-store_ubuntu-software-local-file"
 # opengl
 SUBSYSTEM=="host1x-fence", TAG+="snap_snap-store_ubuntu-software-local-file"
+# opengl
+SUBSYSTEM=="kfd", KERNEL=="kfd", TAG+="snap_snap-store_ubuntu-software-local-file"
 # opengl
 SUBSYSTEM=="nvidia-gpu-v2" KERNEL=="ctrl", TAG+="snap_snap-store_ubuntu-software-local-file"
 # opengl

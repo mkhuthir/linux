@@ -30,6 +30,8 @@ SUBSYSTEM=="drm", KERNEL=="card[0-9]*", TAG+="snap_snapd-desktop-integration_sna
 # opengl
 SUBSYSTEM=="host1x-fence", TAG+="snap_snapd-desktop-integration_snapd-desktop-integration"
 # opengl
+SUBSYSTEM=="kfd", KERNEL=="kfd", TAG+="snap_snapd-desktop-integration_snapd-desktop-integration"
+# opengl
 SUBSYSTEM=="nvidia-gpu-v2" KERNEL=="ctrl", TAG+="snap_snapd-desktop-integration_snapd-desktop-integration"
 # opengl
 SUBSYSTEM=="nvidia-gpu-v2" KERNEL=="prof", TAG+="snap_snapd-desktop-integration_snapd-desktop-integration"
