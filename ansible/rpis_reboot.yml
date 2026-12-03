@@ -1,0 +1,9 @@
+---
+- name: Reboot all Raspberry Pis
+  hosts: rpis
+  become: yes
+  tasks:
+    - name: Reboot the Raspberry Pi
+      reboot:
+        msg: "Rebooting Raspberry Pi via Ansible"
+        reboot_timeout: 300

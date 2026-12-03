@@ -1,0 +1,50 @@
+---
+- name: Check Docker containers and systemd services across all Raspberry Pis
+  hosts: rpis
+  gather_facts: yes
+  tasks:
+    - name: Collect Docker and systemd status
+      shell: |
+        if command -v docker >/dev/null 2>&1; then
+          RUN=$(docker ps -q 2>/dev/null | wc -l)
+          ALL=$(docker ps -aq 2>/dev/null | wc -l)
+          NAMES=$(docker ps --format '{{ '{{.Names}}' }}' 2>/dev/null | paste -sd ',' -)
+          [ -z "$NAMES" ] && NAMES="none"
+          DOCKER_STAT="${RUN}/${ALL} (${NAMES})"
+        else
+          DOCKER_STAT="Not installed"
+        fi
+
+        FAILED_CNT=$(systemctl --failed --no-legend --no-pager 2>/dev/null | wc -l)
+        if [ "$FAILED_CNT" -gt 0 ]; then
+          FAILED_LIST=$(systemctl --failed --no-legend --no-pager | awk '{print $1}' | sed 's/\.service$//' | paste -sd ',' -)
+          SYS_STAT="${FAILED_CNT} failed (${FAILED_LIST})"
+        else
+          SYS_STAT="All OK (0 failed)"
+        fi
+
+        printf "%s|%s" "$DOCKER_STAT" "$SYS_STAT"
+      register: rpi_services
+      changed_when: false
+
+    - name: Build services table
+      run_once: true
+      delegate_to: localhost
+      vars:
+        row_fmt: "%-5s | %-48s | %-30s"
+        header:
+          - "{{ row_fmt | format('HOST', 'DOCKER CONTAINERS (RUNNING/TOTAL)', 'SYSTEMD SERVICES') }}"
+          - "{{ '-' * 89 }}"
+        s: "{{ hostvars[item]['rpi_services']['stdout'].split('|') }}"
+        h: "{{ hostvars[item]['ansible_facts']['hostname'] }}"
+      set_fact:
+        service_rows: "{{ (service_rows | default(header)) + [row_fmt | format(h, s[0][:48], s[1][:30])] }}"
+      loop: "{{ ansible_play_hosts_all }}"
+      loop_control:
+        label: "{{ item }}"
+
+    - name: Print services table
+      run_once: true
+      delegate_to: localhost
+      debug:
+        var: service_rows

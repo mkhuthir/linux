@@ -1,0 +1,39 @@
+---
+- name: Check health and version of all Raspberry Pis
+  hosts: rpis
+  gather_facts: yes
+  tasks:
+    - name: Collect Raspberry Pi hardware, model, and resource metrics
+      shell: |
+        MODEL=$(tr -d '\0' < /proc/device-tree/model 2>/dev/null | sed 's/Raspberry Pi /RPi /; s/ Model //; s/ Rev.*//' || echo "Unknown")
+        TEMP=$(vcgencmd measure_temp 2>/dev/null | cut -d= -f2 || awk '{printf "%.1f\x27C\n", $1/1000}' /sys/class/thermal/thermal_zone0/temp)
+        THROT=$(vcgencmd get_throttled 2>/dev/null | cut -d= -f2 || echo "N/A")
+        UP=$(uptime -p | sed 's/up //; s/ minutes/m/; s/ minute/m/; s/ hours,/h/; s/ hour,/h/; s/ days,/d/; s/ day,/d/')
+        RAM=$(free -h | awk '/^Mem:/ {print $3 "/" $2}')
+        DISK=$(df -h / | awk 'NR==2 {print $3 "/" $2 " (" $5 ")"}')
+        printf "%s|%s|%s|%s|%s|%s" "$MODEL" "$TEMP" "$THROT" "$UP" "$RAM" "$DISK"
+      register: rpi_metrics
+      changed_when: false
+
+    - name: Build summary table
+      run_once: true
+      delegate_to: localhost
+      vars:
+        row_fmt: "%-5s | %-8s | %-23s | %-23s | %-7s | %-5s | %-8s | %-11s | %-15s"
+        header:
+          - "{{ row_fmt | format('HOST', 'MODEL', 'OS', 'KERNEL', 'TEMP', 'THROT', 'UPTIME', 'RAM', 'DISK (/)') }}"
+          - "{{ '-' * 129 }}"
+        m: "{{ hostvars[item]['rpi_metrics']['stdout'].split('|') }}"
+        f: "{{ hostvars[item]['ansible_facts'] }}"
+        os_str: "{{ f['distribution'] ~ ' ' ~ f['distribution_version'] ~ ' (' ~ f['distribution_release'] ~ ')' }}"
+      set_fact:
+        table_rows: "{{ (table_rows | default(header)) + [row_fmt | format(f['hostname'], m[0], os_str, f['kernel'], m[1], m[2], m[3], m[4], m[5])] }}"
+      loop: "{{ ansible_play_hosts_all }}"
+      loop_control:
+        label: "{{ item }}"
+
+    - name: Print summary table
+      run_once: true
+      delegate_to: localhost
+      debug:
+        var: table_rows
