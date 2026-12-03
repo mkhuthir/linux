@@ -3,26 +3,27 @@
   hosts: rpis
   become: yes
   tasks:
-    - name: Update RPIs apt cache and upgrade packages
-      apt:
+    - name: Update apt cache, full-upgrade, autoremove, autoclean, and autopurge
+      ansible.builtin.apt:
         update_cache: yes
         upgrade: full
         autoremove: yes
         autoclean: yes
+        purge: yes
       register: apt_result
 
     - name: Show upgraded packages
-      debug:
+      ansible.builtin.debug:
         var: apt_result.stdout_lines
       when: apt_result.changed
 
     - name: Check if a reboot is required
-      stat:
+      ansible.builtin.stat:
         path: /var/run/reboot-required
       register: reboot_required_file
 
     - name: Reboot the Raspberry Pi if required
-      reboot:
+      ansible.builtin.reboot:
         msg: "Rebooting due to OS updates"
         reboot_timeout: 300
       when: reboot_required_file.stat.exists
