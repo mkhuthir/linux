@@ -1,3 +1,3 @@
 #!/bin/sh
 
-ansible-playbook -i inventory.ini update_pis.yml -v
+ansible-playbook -i rpis_inventory.ini rpis_update.yml

@@ -1,3 +1,3 @@
 #!/bin/sh
 
-ansible pis -i inventory.ini -m ping
+ansible rpis -i rpis_inventory.ini -m ping
