@@ -1,0 +1,38 @@
+---
+- name: Clean up unused Docker resources on Raspberry Pis
+  hosts: rpis
+  gather_facts: false
+  become: true
+
+  tasks:
+    - name: Prune all unused containers, networks, images, volumes, and build cache
+      community.docker.docker_prune:
+        containers: true
+        images: true
+        images_filters:
+          dangling: false
+        networks: true
+        volumes: true
+        builder_cache: true
+      register: prune_result
+
+    - name: Display reclaimed space summary table
+      ansible.builtin.debug:
+        msg: "{{ table_output.split('\n') }}"
+      vars:
+        table_output: |-
+          {{ '%-15s | %-8s | %-12s | %-12s | %-12s | %-12s' | format('HOST', 'CHANGED', 'CONTAINERS', 'IMAGES', 'VOLUMES', 'BUILD CACHE') }}
+          {{ '-' * 83 }}
+          {% for host in ansible_play_hosts_all %}
+          {% set res = hostvars[host]['prune_result'] %}
+          {{ '%-15s | %-8s | %-12s | %-12s | %-12s | %-12s' | format(
+              host,
+              res.changed | string,
+              (res.containers_space_reclaimed | default(0) | human_readable),
+              (res.images_space_reclaimed | default(0) | human_readable),
+              (res.volumes_space_reclaimed | default(0) | human_readable),
+              (res.builder_cache_space_reclaimed | default(0) | human_readable)
+          ) }}
+          {% endfor %}
+      run_once: true
+      delegate_to: localhost
