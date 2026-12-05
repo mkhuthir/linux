@@ -1,0 +1,48 @@
+---
+- name: Automatically find and update Docker Compose stacks across Raspberry Pis
+  hosts: rpis
+  gather_facts: false
+  become: true
+
+  tasks:
+    - name: Check if Docker is installed
+      ansible.builtin.command: which docker
+      register: docker_check
+      changed_when: false
+      failed_when: false
+
+    - name: Discover working directories of running Docker Compose stacks
+      ansible.builtin.shell: >
+        docker ps --format '{{ "{{" }}.Label "com.docker.compose.project.working_dir"{{ "}}" }}' | sort -u | grep -v '^$'
+      register: discovered_compose_dirs
+      changed_when: false
+      failed_when: false
+      when: docker_check.rc == 0
+
+    - name: Verify which Compose directories actually exist on disk
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop: "{{ discovered_compose_dirs.stdout_lines | default([]) }}"
+      register: valid_compose_dirs
+      when: docker_check.rc == 0
+
+    - name: Pull latest images and recreate updated containers
+      community.docker.docker_compose_v2:
+        project_src: "{{ item.item }}"
+        pull: always
+        state: present
+        remove_orphans: true
+      loop: "{{ valid_compose_dirs.results | default([]) }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when:
+        - docker_check.rc == 0
+        - item.stat.exists | default(false)
+        - item.stat.isdir | default(false)
+
+    - name: Remove unused Docker images to free up SD card space
+      community.docker.docker_prune:
+        images: true
+        images_filters:
+          dangling: false
+      when: docker_check.rc == 0

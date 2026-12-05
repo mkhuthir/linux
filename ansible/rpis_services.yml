@@ -2,6 +2,7 @@
 - name: Check Docker containers and systemd services across all Raspberry Pis
   hosts: rpis
   gather_facts: yes
+  become: true
   tasks:
     - name: Collect Docker and systemd status
       shell: |

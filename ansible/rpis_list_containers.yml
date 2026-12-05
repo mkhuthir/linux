@@ -1,0 +1,39 @@
+---
+- name: List all Docker containers across Raspberry Pis
+  hosts: rpis
+  gather_facts: false
+  become: true
+
+  tasks:
+    - name: Check if Docker is installed
+      ansible.builtin.command: which docker
+      register: docker_check
+      changed_when: false
+      failed_when: false
+
+    - name: Get all running and stopped Docker containers
+      ansible.builtin.command: >
+        docker ps -a --format "{{ '{{' }}.Names{{ '}}' }}\t{{ '{{' }}.Image{{ '}}' }}\t{{ '{{' }}.Status{{ '}}' }}"
+      register: container_list
+      changed_when: false
+      when: docker_check.rc == 0
+
+    - name: Print formatted table of all containers
+      ansible.builtin.debug:
+        msg: "{{ table_output.split('\n') }}"
+      vars:
+        table_output: |-
+          {% set header = "%-12s | %-28s | %-48s | %s" | format("HOST", "CONTAINER", "IMAGE", "STATUS") %}
+          {{ header }}
+          {{ "-" * (header | length) }}
+          {% for host in ansible_play_hosts %}
+          {% if hostvars[host]['docker_check']['rc'] == 0 %}
+          {% for line in hostvars[host]['container_list']['stdout_lines'] %}
+          {% set cols = line.split('\t') %}
+          {{ "%-12s | %-28s | %-48s | %s" | format(host, cols[0], cols[1], cols[2]) }}
+          {% endfor %}
+          {% else %}
+          {{ "%-12s | %-28s | %-48s | %s" | format(host, "-", "-", "Docker not installed") }}
+          {% endif %}
+          {% endfor %}
+      run_once: true
